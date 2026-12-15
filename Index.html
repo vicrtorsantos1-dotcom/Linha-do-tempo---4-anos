@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Nossa Linha do Tempo</title>
+<meta name="claude:search" content="Jogo de cartas sobre a história de um casal: a pessoa coloca em ordem cronológica cenas ilustradas. Dois avatares caminham sobre cada carta, confirmam se está certa e encenam a cena com um texto. A primeira cena é o pedido de namoro em 2022. Parecido com jogos de ordenar eventos.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#faf6ee;--fg:#2b2118;--card:#fff;--line:#d8cbb4;--ok:#2e8b57;--bad:#c0392b;--acc:#b5532a;--mut:#7a6a58;--n:1;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1813;--fg:#f1e8da;--card:#2a231c;--line:#4a3e31;--ok:#5fc48a;--bad:#ef7b6e;--acc:#e48a5c;--mut:#b3a38f}}
+:root[data-theme="dark"]{--bg:#1d1813;--fg:#f1e8da;--card:#2a231c;--line:#4a3e31;--ok:#5fc48a;--bad:#ef7b6e;--acc:#e48a5c;--mut:#b3a38f}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:Georgia,'Times New Roman',serif;line-height:1.45}
+main{max-width:760px;margin:0 auto;padding:16px 12px 40px}
+h1{font-size:1.35rem;margin:4px 0 2px;text-align:center}
+.sub,#note{text-align:center;color:var(--mut);font-size:.9rem;margin:0 0 14px}
+#note{font-size:.82rem;font-style:italic}
+.row,.path{max-width:calc(var(--n)*170px);margin-left:auto;margin-right:auto}
+.row{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:6px}
+.slot{aspect-ratio:200/150;border:2px dashed var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;color:var(--mut);cursor:pointer;overflow:hidden;transition:.2s}
+.slot.ok{border:3px solid var(--ok)}.slot.bad{border:3px solid var(--bad)}
+.card{background:var(--card);border-radius:8px;overflow:hidden;cursor:pointer;width:100%;border:1px solid var(--line)}
+.card svg{display:block;width:100%;height:auto}
+.card span{display:block;text-align:center;font-size:.68rem;padding:2px 1px;font-family:system-ui,sans-serif}
+.path{position:relative;height:84px;margin-top:6px;margin-bottom:6px;border-bottom:3px solid var(--line)}
+.av{position:absolute;bottom:0;width:44px;transition:left 1s ease-in-out}
+.av svg{width:44px;display:block}
+.av.walk svg{animation:hop .35s infinite alternate}
+.bub{position:absolute;bottom:76px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1px 6px;font:600 .72rem system-ui,sans-serif;white-space:nowrap;display:none}
+.bub.on{display:block}
+#stage{display:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+#stage.on{display:block}
+#stage svg{width:100%;max-width:420px;display:block;margin:0 auto 8px;border-radius:10px}
+#verdict{font-weight:700;margin:0 0 4px}
+#verdict.ok{color:var(--ok)}#verdict.bad{color:var(--bad)}
+#stage p{margin:0 0 10px}
+.act .ch{transform-box:fill-box;transform-origin:50% 100%;animation:hop .5s infinite alternate}
+.act .b{animation-delay:.25s}
+.act .nerv .a{animation:shake .12s infinite alternate}
+.act .pr{animation:pulse 1s infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes hop{to{transform:translateY(-6px) rotate(3deg)}}
+@keyframes shake{from{transform:translateX(-1.5px)}to{transform:translateX(1.5px)}}
+@keyframes pulse{to{transform:scale(1.2)}}
+.hand{margin-top:14px}
+.hand h2{font-size:.95rem;margin:0 0 6px;color:var(--mut);font-weight:normal;text-align:center}
+button{font:600 .95rem system-ui,sans-serif;background:var(--acc);color:#fff;border:0;border-radius:10px;padding:10px 16px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+.bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.sec{background:transparent;color:var(--fg);border:1px solid var(--line)}
+.act .rain{animation:fall .5s linear infinite}
+@keyframes fall{to{transform:translate(-3px,9px)}}
+</style>
+</head>
+<body>
+<main>
+<h1>Nossa Linha do Tempo</h1>
+<p class="sub">Toque nas cartas para colocá-las em ordem cronológica. Depois, confira com os personagens!</p>
+<p id="note"></p>
+<div class="row" id="slots"></div>
+<div class="path" id="path">
+<div class="av" id="A"><div class="bub"></div></div>
+<div class="av" id="B"><div class="bub"></div></div>
+</div>
+<div id="stage"><div id="big"></div><p id="verdict"></p><p id="txt"></p><button id="next">Próxima carta ▶</button></div>
+<div class="hand"><h2>Suas cartas:</h2><div class="row" id="hand"></div></div>
+<div class="bar"><button id="go" disabled>Conferir a ordem</button><button class="sec" id="again" style="display:none">Tentar de novo</button><button class="sec" id="shuf" style="display:none">Embaralhar e recomeçar</button></div>
+</main>
+<script>
+// Cartas em ordem cronológica (o índice é a posição correta). o = roupa dos avatares na cena: 'p' passeio, 'f' farda.
+const sf=(x,y,r)=>`<g><circle cx="${x}" cy="${y}" r="${r}" fill="#f5c518" stroke="#e29a00" stroke-width="${r/6}" stroke-dasharray="${r/3} ${r/5}"/><circle cx="${x}" cy="${y}" r="${r*.45}" fill="#5a3a12"/></g>`;
+const C=[
+{k:'No cinema',y:2022,o:'p',h:1,nv:1,bg:'#2a2438',gr:'#3b2a2f',
+bk:'<rect x="30" y="6" width="140" height="38" rx="4" fill="#bfe3ff" opacity=".9"/>',
+ex:'<rect x="20" y="86" width="56" height="48" rx="12" fill="#8b1e2d"/><rect x="124" y="86" width="56" height="48" rx="12" fill="#8b1e2d"/><rect x="90" y="62" width="20" height="72" rx="8" fill="#6e1623" stroke="#4a0f18"/><circle cx="100" cy="74" r="5" fill="#2a1418"/><g class="a"><path d="M58,66 L70,65" stroke="#f4f4f4" stroke-width="5" stroke-linecap="round"/><path d="M70,65 L85,66" stroke="#c98f68" stroke-width="5" stroke-linecap="round"/><circle cx="88" cy="66" r="3" fill="#c98f68"/></g><path d="M62 46 q-4 7 0 9 q4 -2 0 -9z" fill="#7ec8f0"/><rect x="10" y="8" width="112" height="22" rx="8" fill="#fff" stroke="#999"/><path d="M44,30 l4,10 l8,-10z" fill="#fff"/><text x="66" y="23" text-anchor="middle" font-size="8.5" fill="#333" font-family="system-ui,sans-serif">A poltrona atrapalha…</text>',
+tx:'Em 2022, no escurinho do cinema, o filme não era bom, mas a oportunidade era: passar o braço pelos seus ombros. Só que a poltrona era um pouco alta demais. Toda aquela sensação me invadia; eu não queria sair de perto daquele cheiro nunca mais.'},
+{k:'Pedido de namoro',y:2022,o:'f',bg:'#efe3d0',gr:'#cdbfa6',top:'',pr:'',nv:1,
+ex:'<path d="M62 46 q-4 7 0 9 q4 -2 0 -9z" fill="#7ec8f0"/><path d="M34 50 q-3 6 0 8 q3 -2 0 -8z" fill="#7ec8f0"/><circle cx="77" cy="79" r="4.5" fill="none" stroke="#c9ced6" stroke-width="2.2"/><path d="M73.5,76.5 a5 5 0 0 1 3 -1.8" stroke="#fff" stroke-width="1" fill="none"/><rect x="30" y="4" width="130" height="22" rx="8" fill="#fff" stroke="#999"/><path d="M52,26 l-4,10 l12,-10z" fill="#fff"/><text x="95" y="19" text-anchor="middle" font-size="9" fill="#333" font-family="system-ui,sans-serif">Aceita namorar comigo?</text>',
+tx:'Recém-formado (meu bonequinho está de farda), o dia em que eu mais senti medo na vida foi às vésperas do meu acampamento. Até esse dia. Com as mãos geladas de nervosismo, tentei falar pelo menos algumas palavras que havia dias que eu estava pensando: sem flores e sem produção, só um anel de prata (sempre fui péssimo nisso, mas estou melhorando, eu acho) e a pergunta que mudaria tudo. Seu rosto expressava algo como quem queria entender o que estava acontecendo, mas, no fim, deu certo.'},
+{k:'De moto',o:'e',nv:1,h2:1,pos:[[118,92],[78,92]],bg:'#bfe3f5',gr:'#6b6b72',
+bk:'<circle cx="178" cy="16" r="9" fill="#ffd54a"/><path d="M6,58 h20 M2,74 h24 M10,90 h18" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/>',
+ex:'<circle cx="62" cy="90" r="13" fill="none" stroke="#222" stroke-width="5"/><circle cx="62" cy="90" r="3" fill="#999"/><circle cx="150" cy="90" r="13" fill="none" stroke="#222" stroke-width="5"/><circle cx="150" cy="90" r="3" fill="#999"/><path d="M66,82 L132,82 L142,90 L134,100 L72,100Z" fill="#34495e"/><rect x="62" y="79" width="62" height="6" rx="3" fill="#222"/><path d="M150,90 L141,66" stroke="#444" stroke-width="3"/><path d="M133,66 L145,66" stroke="#222" stroke-width="3.5" stroke-linecap="round"/><circle cx="148" cy="74" r="4" fill="#ffe27a" stroke="#999" stroke-width=".6"/><path d="M88,54 L97,40" stroke="#f0c4a0" stroke-width="5" stroke-linecap="round"/><circle cx="98" cy="38" r="3" fill="#f0c4a0"/><path d="M92,18 L104,18 L102,36 L94,36Z" fill="#eef7ff" stroke="#888" stroke-width=".8"/><path d="M93.2,25 L102.8,25 L102,36 L94,36Z" fill="#8bb33a"/><path d="M101,18 L105,8" stroke="#e0245e" stroke-width="1.6"/><text x="110" y="16" font-size="11" font-weight="bold" fill="#333" font-family="system-ui,sans-serif">?</text><text x="6" y="30" font-size="11" font-weight="bold" fill="#e0245e" font-family="system-ui,sans-serif">HAHAHA</text><text x="128" y="24" font-size="9" font-weight="bold" fill="#e0245e" font-family="system-ui,sans-serif">HAHA!</text>',
+tx:'Nossa clássica volta de moto. Revezando a função de piloto e garupa, levando uma bebida de procedência bem duvidosa. Entre vultos, vento no rosto e buracos, não paramos de rir um só minuto.'},
+{k:'No carnaval',o:'c',pos:[[70,104],[130,104]],bg:'#ffeaa8',gr:'#e6b35a',
+bk:'<path d="M0,5 Q100,19 200,5" stroke="#6b4a2b" stroke-width="1" fill="none"/><path d="M20,7.5 l7,0 l-3.5,9z" fill="#e0245e"/><path d="M50,10.3 l7,0 l-3.5,9z" fill="#2b9bd8"/><path d="M80,11.7 l7,0 l-3.5,9z" fill="#4caf50"/><path d="M120,11.7 l7,0 l-3.5,9z" fill="#9c27b0"/><path d="M150,10.3 l7,0 l-3.5,9z" fill="#ff7043"/><path d="M180,7.5 l7,0 l-3.5,9z" fill="#2b9bd8"/><circle cx="14" cy="50" r="2" fill="#e0245e"/><circle cx="30" cy="80" r="1.6" fill="#2b9bd8"/><circle cx="186" cy="56" r="2" fill="#4caf50"/><circle cx="172" cy="84" r="1.8" fill="#9c27b0"/><circle cx="100" cy="42" r="1.8" fill="#ff7043"/><circle cx="104" cy="70" r="2" fill="#e0245e"/><text x="96" y="58" font-size="14" fill="#6b4a2b">♪</text><text x="100" y="88" font-size="12" fill="#6b4a2b">♫</text>',
+tx:'Você de sol. Vai sempre ser o meu sol; quero sempre estar “pegando um solzinho”.'},
+{k:'Na gangorra',o:'r',pos:[[50,112],[150,92]],bg:'#263468',gr:'#2f6b2f',
+bk:'<ellipse cx="170" cy="6" rx="34" ry="14" fill="#fff" opacity=".2"/>',
+bk2:'<ellipse cx="30" cy="120" rx="16" ry="3" fill="#6ea8d8" opacity=".5"/><ellipse cx="172" cy="122" rx="14" ry="3" fill="#6ea8d8" opacity=".5"/><path d="M100,86 L86,114 L114,114Z" fill="#2b5bd8"/><path d="M26,100 L172,72 L174,78 L28,106Z" fill="#c0392b"/><path d="M26,100 L172,72" stroke="#f2c500" stroke-width="2"/>',
+ex:'<text x="10" y="30" font-size="11" font-weight="bold" fill="#ffd54a" font-family="system-ui,sans-serif">HAHAHA</text><text x="104" y="40" font-size="9" font-weight="bold" fill="#ffd54a" font-family="system-ui,sans-serif">UHUUU!</text><g class="rain">'+Array.from({length:28},(_,i)=>`<path d="M${(i*37)%200},${(i*53)%110} l-3,9" stroke="#cfe6ff" stroke-width=".9" opacity=".75"/>`).join('')+'</g>',
+tx:'Debaixo de chuva, numa noite qualquer. Crianças de novo. Pisar na poça de água, falar bobagem e brincar na gangorra do parquinho. Lembro da sensação. É assim que me sinto quando estou com você: livre e feliz.'},
+{k:'A viagem',o:'v',pos:[[70,104],[130,104]],bg:'#dfe9f2',gr:'#c9c3b8',top:'✈️',pr:'❤️',
+bk:'<rect x="20" y="12" width="160" height="62" rx="3" fill="#a5d3f2"/><path d="M100,12 V74 M20,43 H180" stroke="#fff" stroke-width="2.5"/><ellipse cx="45" cy="30" rx="14" ry="5" fill="#fff" opacity=".8"/><ellipse cx="150" cy="58" rx="16" ry="5" fill="#fff" opacity=".8"/>',
+ex:'<rect x="34" y="84" width="22" height="18" rx="3" fill="#c0392b"/><path d="M45,84 L45,80 L51,80" stroke="#444" stroke-width="1.5" fill="none"/><rect x="146" y="84" width="22" height="18" rx="3" fill="#2b5bd8"/><path d="M157,84 L157,80 L149,80" stroke="#444" stroke-width="1.5" fill="none"/>',
+tx:'Com as malas prontas, expectativa a mil e medo. Mas eu estava com você. Primeira vez morando juntos. Era o começo da vida a dois, debaixo do mesmo teto. Não caberiam cartinhas para colocar tudo o que tentamos juntos nesse período; passamos por muitas coisas e nunca deixamos de sonhar, mesmo quando, por vezes, vinha o desânimo das coisas dando errado. Mas eu tinha você, assim como você sempre terá a mim.'},
+{k:'Em outro estado',o:'w',h:1,h2:2,pos:[[86,104],[114,104]],bg:'#cfe4f5',gr:'#b3ada0',
+bk:'<rect x="126" y="8" width="74" height="92" fill="#c9c3b3"/><rect x="118" y="20" width="12" height="80" fill="#bdb6a4"/><path d="M146,100 V60 a13,13 0 0 1 26,0 V100Z" fill="#8a5a3a"/><circle cx="159" cy="34" r="8" fill="#b99a7a"/><rect x="136" y="94" width="46" height="6" fill="#b08a6a"/><path d="M18,100 V72" stroke="#6b4a2b" stroke-width="3"/><ellipse cx="18" cy="68" rx="14" ry="5" fill="#3f8a3a"/><ellipse cx="18" cy="63" rx="9" ry="4" fill="#4a9a44"/>',
+ex:'<path d="M96,66 L124,64" stroke="#2b2f36" stroke-width="5" stroke-linecap="round"/><circle cx="126" cy="64" r="3" fill="#c98f68"/><path d="M104,66 L95,78" stroke="#f2efe9" stroke-width="5" stroke-linecap="round"/><circle cx="94" cy="79" r="3" fill="#f0c4a0"/><rect x="130" y="68" width="7" height="10" rx="1.5" fill="#d9c8e6" stroke="#b9a3cf" stroke-width=".5"/><text x="100" y="34" font-size="14" text-anchor="middle">❤️</text>',
+tx:'Então surgiu a ideia. Não! Se fosse só uma ideia, não daria certo. Somente decidimos que faríamos isso. Atravessamos o Brasil; agora ainda mais longe de casa, com o clima um pouco diferente. Gosto disso, pois tenho a desculpa para nos esquentarmos: agarradinhos, você com um cafezinho na mão e a sensação de ter se aberto um mundo inteiro possível de explorar.'},
+{k:'Pedido de casamento',o:'s',h:1,h2:3,pos:[[62,108],[140,104]],bg:'#a9c5de',gr:'#6b8f3a',top:'🌻 💍 🌻',
+bk:'<path d="M0,64 Q40,50 80,60 T160,56 T200,60 L200,100 L0,100Z" fill="#6f9a52"/><ellipse cx="30" cy="56" rx="16" ry="7" fill="#4e7a3a"/><ellipse cx="170" cy="54" rx="14" ry="6" fill="#4e7a3a"/><rect x="130" y="46" width="16" height="12" fill="#e8dccb"/><path d="M128,46 L138,38 L148,46Z" fill="#8a3b2a"/>'+Array.from({length:22},(_,i)=>sf((i*41)%200,66+(i*19)%32,2.6)).join(''),
+ex:'<path d="M72,70 L77,66" stroke="#f1f1ee" stroke-width="5" stroke-linecap="round"/><path d="M77,66 L88,62" stroke="#c98f68" stroke-width="5" stroke-linecap="round"/><circle cx="89" cy="62" r="3" fill="#c98f68"/><rect x="88" y="57" width="8" height="6" rx="1.5" fill="#c0262d" stroke="#7a1018" stroke-width=".5"/><circle cx="92" cy="57" r="1.6" fill="none" stroke="#ddd" stroke-width=".8"/><text x="104" y="54" font-size="11">✨</text><path d="M130,66 L135,72 M150,66 L145,72" stroke="#e6d7b8" stroke-width="5" stroke-linecap="round"/><circle cx="139" cy="73" r="3" fill="#f0c4a0"/><circle cx="141" cy="73" r="3" fill="#f0c4a0"/><path d="M14,106 V130 M186,108 V130" stroke="#3f7d2e" stroke-width="3"/><ellipse cx="45" cy="116" rx="36" ry="12" fill="#3f7d2e"/><ellipse cx="150" cy="117" rx="40" ry="12" fill="#4a8c34"/>'+sf(14,98,13)+sf(186,100,12),
+tx:'Não era para ter um único girassol de pé nesse dia, mas alguns, sábios, não deixariam de ver a luz do sol mais brilhante. Talvez os outros só tenham se curvado à sua presença. Esse sim foi o dia: meu coração estava para pular do peito e eu não conseguia pensar em nada; ajoelhei, peguei a caixinha do bolso e falei algo que deveria ser maior e melhor, tamanha a importância do momento, mas quando vi, estava aliviado e feliz, pois você estava feliz. E como brilha o seu sorriso. O pedido de casamento!'}
+];
+const N=C.length;
+const body=(t,c,o,h)=>{
+const g=t=='g',p=o=='p',e=o=='e',cv=o=='c',rn=o=='r',sk=g?'#c98f68':'#f0c4a0',L='pecrvws'.includes(o),HB={e:'#9b7448',c:'#a98353',r:'#cbb07a',v:'#cdb07a',w:'#dcc185',s:'#d6bd86'}[o]||'#c8a165',HC={e:'#6b4f30',c:'#7a5a38',r:'#8a7048',v:'#8a6a45',w:'#b99a5c',s:'#a3865a'}[o]||'#8a6a3f';
+const lg=g?({v:'#2f5fa8',s:'#1c1c22',w:'#23262e'}[o]||(e?'#1c1c22':p?'#5a5f66':(cv||rn)?sk:'#4a4a3a')):((p||e||cv||rn||o=='s')?sk:'#3b5b8c');
+const sh=g?({v:'#f4f4f4',s:'#f4f4f4',w:'#1b1b1b'}[o]||(e?'#111':cv?'#151515':p?'#8a8f96':'')):((e||cv||o=='v'||o=='w')?'#111':o=='s'?'#c9a77a':p?'#fff':'');
+const sl=g?({v:'#7a1f33',w:'#2b2f36',s:'#f1f1ee'}[o]||(e?'#1c1c22':rn?'#23262e':cv?'#dcdcd5':p?'#f4f4f4':'#6b7a4a')):({w:'#f2efe9',s:'#e6d7b8'}[o]||(rn?'#1f2024':sk)),fa=g?(o=='w'?'#2b2f36':(e?'#1c1c22':(p||cv||rn||o=='v'||o=='s')?sk:'#6b7a4a')):(o=='w'?'#f2efe9':rn?'#1f2024':sk);
+const arm=s=>`<path d="M${10*s},-38 L${14.5*s},-32" stroke="${sl}" stroke-width="5" stroke-linecap="round"/><path d="M${14.5*s},-32 L${19*s},-26" stroke="${fa}" stroke-width="5" stroke-linecap="round"/><circle cx="${19*s}" cy="-25" r="3" fill="${sk}"/>`;
+let s=`<g class="ch ${c}"><rect x="-7" y="-14" width="5" height="14" fill="${lg}"/><rect x="2" y="-14" width="5" height="14" fill="${lg}"/>`;
+if(sh)s+=`<rect x="-9" y="-3.5" width="8" height="3.5" rx="1.7" fill="${sh}" stroke="#bbb" stroke-width=".4"/><rect x="1" y="-3.5" width="8" height="3.5" rx="1.7" fill="${sh}" stroke="#bbb" stroke-width=".4"/>`;
+if(g)s+=o=='v'?`<rect x="-10" y="-42" width="20" height="30" rx="6" fill="#7a1f33"/><path d="M-4,-36 h2 v5 h4 v-5 h2 v12 h-2 v-5 h-4 v5 h-2z" fill="#f4f4f4"/>`:o=='w'?`<rect x="-10" y="-42" width="20" height="30" rx="7" fill="#2b2f36"/><path d="M-10,-34 h20 M-10,-27 h20 M-10,-20 h20" stroke="#1c1f24" stroke-width=".8"/><rect x="-6" y="-45" width="12" height="5" rx="2" fill="#2b2f36"/>`:o=='s'?`<rect x="-10" y="-42" width="20" height="30" rx="6" fill="#f1f1ee" stroke="#ddd" stroke-width=".5"/><path d="M-3,-42 L0,-36 L3,-42" stroke="#ccc" stroke-width=".8" fill="none"/>`:rn?`<rect x="-10" y="-42" width="20" height="30" rx="6" fill="#23262e"/><rect x="-9" y="-16" width="18" height="10" rx="2" fill="#2f5a46"/><path d="M-8,-16 L-8,-8" stroke="#dfe8e0" stroke-width=".6"/>`:cv?`<rect x="-10" y="-42" width="20" height="30" rx="6" fill="#dcdcd5"/><path d="M-3,-42 L0,-26 L3,-42Z" fill="${sk}"/><ellipse cx="-6" cy="-34" rx="2.5" ry="1.6" fill="#5a6a5f"/><ellipse cx="6" cy="-30" rx="2.5" ry="1.6" fill="#5a6a5f"/><ellipse cx="-5" cy="-22" rx="2.5" ry="1.6" fill="#5a6a5f"/><ellipse cx="6" cy="-19" rx="2.5" ry="1.6" fill="#5a6a5f"/><rect x="-9" y="-16" width="18" height="10" rx="2" fill="#f2d21b"/><path d="M-5,-42 L-4,-36 M5,-42 L4,-36" stroke="#e8e84a" stroke-width=".8"/><rect x="-8" y="-36" width="16" height="9" rx="1" fill="#fff" stroke="#8bc34a" stroke-width=".8"/><text x="0" y="-31" font-size="3.2" text-anchor="middle" font-weight="bold" fill="#222" font-family="system-ui,sans-serif">PEGANDO UM</text><text x="0" y="-28" font-size="3.4" text-anchor="middle" font-weight="bold" fill="#d4a000" font-family="system-ui,sans-serif">SOLZINHO</text>`:e?`<rect x="-10" y="-42" width="20" height="30" rx="6" fill="#1c1c22"/><path d="M-3,-42 L0,-30 L3,-42Z" fill="#fff"/><path d="M0,-40 l-1.5,3 l1.5,9 l1.5,-9z" fill="#c0262d"/><path d="M-3,-42 L-6,-30 M3,-42 L6,-30" stroke="#555" stroke-width=".6"/>`:p?`<rect x="-10" y="-42" width="20" height="30" rx="6" fill="#f4f4f4" stroke="#ddd" stroke-width=".5"/><path d="M-4,-33 q4,-3 8,-1" stroke="#222" stroke-width="1.5" fill="none"/><path d="M-6,-42 L8,-14" stroke="#2f3a33" stroke-width="2.5"/>`
+:`<rect x="-10" y="-42" width="20" height="30" rx="6" fill="#6b7a4a"/><ellipse cx="-4" cy="-34" rx="5" ry="3" fill="#3b4a6b"/><ellipse cx="5" cy="-22" rx="5" ry="3" fill="#8a6a45"/><ellipse cx="-5" cy="-16" rx="4" ry="2.5" fill="#3b4a6b"/><rect x="-6" y="-30" width="12" height="4" rx="1" fill="#d7e5c0" stroke="#4f7a3a" stroke-width=".6"/>`;
+else s+=o=='v'?`<rect x="-10" y="-42" width="20" height="22" fill="${sk}"/><rect x="-10" y="-38" width="20" height="11" rx="2" fill="#8e1f33"/><path d="M-10,-22 L10,-22 L12,0 L-12,0Z" fill="#9cc3e6"/>`:o=='w'?`<rect x="-10" y="-42" width="20" height="30" rx="6" fill="#f2efe9"/><rect x="-6" y="-44" width="12" height="6" rx="3" fill="#f2efe9"/><path d="M-4,-36 v18 M0,-36 v18 M4,-36 v18" stroke="#dcd8cf" stroke-width=".5"/><path d="M5,-42 L-6,-14" stroke="#a0612b" stroke-width="2"/><rect x="-15" y="-18" width="9" height="7" rx="1.5" fill="#a0612b"/>`:o=='s'?`<rect x="-10" y="-42" width="20" height="8" rx="4" fill="${sk}"/><path d="M-9,-40 L9,-40 L13,-6 L-13,-6Z" fill="#e6d7b8"/>`:rn?`<rect x="-10" y="-42" width="20" height="26" rx="6" fill="#1f2024"/><rect x="-9" y="-18" width="18" height="11" rx="2" fill="#2f5a46"/>`:cv?`<rect x="-10" y="-42" width="20" height="22" fill="${sk}"/><rect x="-10" y="-38" width="20" height="10" rx="2" fill="#c9a227"/><path d="M-6,-38 L-6,-42 M6,-38 L6,-42" stroke="#c9a227" stroke-width="2"/><path d="M-10,-20 L10,-20 L17,-6 L-17,-6Z" fill="#f4e04a"/><circle cx="-6" cy="-14" r="1.2" fill="#fff"/><circle cx="0" cy="-16" r="1.2" fill="#fff"/><circle cx="6" cy="-13" r="1.2" fill="#fff"/><circle cx="-11" cy="-9" r="1.2" fill="#fff"/><circle cx="10" cy="-9" r="1.2" fill="#fff"/><path d="M-7,-6 L-2,0 M-2,-6 L-7,0 M2,-6 L7,0 M7,-6 L2,0" stroke="#222" stroke-width=".5"/><rect x="-8" y="-7" width="6" height="7" fill="#111"/><rect x="2" y="-7" width="6" height="7" fill="#111"/>`:e?`<rect x="-10" y="-42" width="20" height="10" rx="4" fill="${sk}"/><path d="M-11,-37 L11,-37 L12,-20 L16,-3 L-16,-3 L-12,-20Z" fill="#d9302a"/><rect x="-13" y="-40" width="7" height="5" rx="2" fill="#d9302a"/><rect x="6" y="-40" width="7" height="5" rx="2" fill="#d9302a"/>`:p?`<rect x="-10" y="-42" width="20" height="22" fill="${sk}"/><rect x="-11" y="-38" width="22" height="12" rx="3" fill="#1f3f9a"/><path d="M-10,-20 L10,-20 L12,-9 L-12,-9Z" fill="#f3f3f3" stroke="#2f4a9a" stroke-width=".6"/><path d="M-5,-20 L-6,-9 M0,-20 L0,-9 M5,-20 L6,-9 M-11,-14 L11,-14" stroke="#2f4a9a" stroke-width=".5"/>`
+:`<rect x="-10" y="-42" width="20" height="8" rx="4" fill="${sk}"/><path d="M-8,-37 L8,-37 L11,-12 L-11,-12Z" fill="#d9402f"/><path d="M-6,-37 L-6,-42 M6,-37 L6,-42" stroke="#d9402f" stroke-width="2"/><path d="M-4,-40 q4 6 8 0" stroke="#d4a017" fill="none" stroke-width=".8"/>`;
+s+=((h&2)?'':arm(-1))+((h&1)?'':arm(1));
+if(!g&&p)s+=`<rect x="-18" y="-24" width="7" height="6" rx="2" fill="#e8a5b5"/>`;
+if(!g)s+=L?`<path d="M-11,-52 Q-13,-42 -10,-33 L10,-33 Q13,-42 11,-52 Q0,-64 -11,-52Z" fill="${HB}"/>`
+:`<path d="M-11,-52 Q-13,-30 -9,-26 L9,-26 Q13,-30 11,-52 Q0,-64 -11,-52Z" fill="#7a5230"/><path d="M-10,-48 q-1 12 1 20 M10,-48 q1 12 -1 20" stroke="#d9b866" stroke-width="1.5" fill="none"/>`;
+s+=`<circle cx="0" cy="-50" r="9" fill="${sk}"/>`;
+s+=g?`<path d="M-9,-51 a9 9 0 0 1 18 0z" fill="#1f1a17"/>`
+:(L?`<path d="M-9,-51 a9 9 0 0 1 18 0 q-9 -4 -18 0z" fill="${HC}"/><path d="M-5,-58 q3 6 1 11 M6,-57 q-1 6 2 10" stroke="#e3c98a" stroke-width="2" fill="none"/>`
+:`<path d="M-9,-51 a9 9 0 0 1 18 0 q-9 -4 -18 0z" fill="#7a5230"/><path d="M-5,-58 q3 6 1 11 M6,-57 q-1 6 2 10" stroke="#d9b866" stroke-width="2" fill="none"/><circle cx="-3.5" cy="-50" r="3" fill="none" stroke="#d4a017" stroke-width=".8"/><circle cx="3.5" cy="-50" r="3" fill="none" stroke="#d4a017" stroke-width=".8"/>`);
+if(o=='v')s+=g?`<rect x="-7" y="-62" width="14" height="3" rx="1.5" fill="#222"/>`:`<circle cx="-3.5" cy="-50" r="3.2" fill="#5b7c99" stroke="#b9c2c9" stroke-width=".8"/><circle cx="3.5" cy="-50" r="3.2" fill="#5b7c99" stroke="#b9c2c9" stroke-width=".8"/>`;
+if(cv)s+=g?`<rect x="-8" y="-53" width="7" height="5.5" rx="1" fill="rgba(255,255,255,.25)" stroke="#fff" stroke-width="1.2"/><rect x="1" y="-53" width="7" height="5.5" rx="1" fill="rgba(255,255,255,.25)" stroke="#fff" stroke-width="1.2"/><path d="M-1,-51 L1,-51" stroke="#fff" stroke-width="1"/>`:`<path d="M-9,-57 L-11,-67 L-6,-60 L-3,-70 L0,-61 L3,-70 L6,-60 L11,-67 L9,-57Z" fill="#e0b92d" stroke="#b8891a" stroke-width=".5"/><circle cx="-5" cy="-46" r="1.2" fill="#ff8a3d"/><circle cx="5" cy="-46" r="1.2" fill="#ff8a3d"/><circle cx="-6.5" cy="-44" r=".8" fill="#ff8a3d"/><circle cx="6.5" cy="-44" r=".8" fill="#ff8a3d"/>`;
+s+=`<circle cx="${g?-3:-3.5}" cy="-50" r="1" fill="#222"/><circle cx="${g?3:3.5}" cy="-50" r="1" fill="#222"/>`;
+return s+`<path d="M-4,-45 q4,4 8,0" stroke="#a0522d" fill="none"/></g>`};
+const scene=i=>{const c=C[i],P=c.pos||[[48,104],[152,104]];return `<svg viewBox="0 0 200 130" class="${c.nv?'nerv':''}"><rect width="200" height="130" fill="${c.bg}"/>${c.bk||''}<rect y="100" width="200" height="30" fill="${c.gr}"/>${c.bk2||''}<text x="100" y="34" text-anchor="middle" font-size="24">${c.top||''}</text><text class="pr" x="100" y="90" text-anchor="middle" font-size="30">${c.pr||''}</text><g transform="translate(${P[0].join(' ')})">${body('g','a',c.o,c.h)}</g><g transform="translate(${P[1].join(' ')})">${body('m','b',c.o,c.h2)}</g>${c.ex||''}</svg>`};
+const av=(t,o)=>`<svg viewBox="-24 -66 48 72">${body(t,'',o)}</svg>`;
+const skin=o=>{for(const[e,t]of[[A,'g'],[B,'m']]){const s=e.querySelector('svg');if(s)s.outerHTML=av(t,o);else e.insertAdjacentHTML('beforeend',av(t,o))}};
+const $=id=>document.getElementById(id),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let hand,slots,st,locked;
+const A=$('A'),B=$('B');
+document.documentElement.style.setProperty('--n',N);
+if(N<3)$('note').textContent='Faltam as próximas cenas: mande as fotos para completar a linha do tempo.';
+const card=i=>`<div class="card">${scene(i)}<span>${C[i].k}</span></div>`;
+function move(i){const x=(i+.5)*100/N;A.style.left=`calc(${x}% - 46px)`;B.style.left=`calc(${x}% + 2px)`}
+function render(){
+$('slots').innerHTML=slots.map((id,i)=>`<div class="slot ${st[i]||''}" data-i="${i}">${id==null?i+1:card(id)}</div>`).join('');
+$('hand').innerHTML=hand.filter(id=>!slots.includes(id)).map(id=>`<div data-id="${id}">${card(id)}</div>`).join('');
+$('go').disabled=locked||slots.includes(null);
+}
+function start(){hand=shuffle(C.map((_,i)=>i));reset()}
+const WALK='f'; // skin única dos avatares que andam (definir no final)
+function reset(){skin(WALK);slots=Array(N).fill(null);st=[];locked=false;$('stage').classList.remove('on');$('again').style.display=$('shuf').style.display='none';$('go').style.display='';move(-.5);render()}
+$('hand').onclick=e=>{if(locked)return;const d=e.target.closest('[data-id]');if(!d)return;const k=slots.indexOf(null);if(k<0)return;slots[k]=+d.dataset.id;render()};
+$('slots').onclick=e=>{if(locked)return;const d=e.target.closest('.slot');if(!d)return;slots[+d.dataset.i]=null;render()};
+const say=(el,t)=>{const b=el.querySelector('.bub');b.textContent=t;b.classList.toggle('on',!!t)};
+const waitNext=()=>new Promise(r=>$('next').onclick=r);
+$('go').onclick=async()=>{
+locked=true;$('go').style.display='none';render();let pts=0;
+for(let i=0;i<N;i++){
+ move(i);A.classList.add('walk');B.classList.add('walk');say(A,'');say(B,'');
+ await sleep(1100);A.classList.remove('walk');B.classList.remove('walk');
+ const id=slots[i],ok=id==i;if(ok)pts++;st[i]=ok?'ok':'bad';render();
+ say(A,ok?'✔ Certo!':'✘ Hmm…');say(B,ok?'Bravo!':'Não é aqui!');
+ $('big').innerHTML=scene(id);$('stage').classList.add('on');$('stage').classList.add('act');
+ const v=$('verdict');v.className=ok?'ok':'bad';
+ v.textContent=ok?`✔ Certo! “${C[id].k}”${C[id].y?' ('+C[id].y+')':''} é mesmo a cena ${i+1}.`:`✘ Ops! “${C[id].k}”${C[id].y?' ('+C[id].y+')':''} não vai na posição ${i+1}: ela é a cena ${id+1}.`;
+ $('txt').textContent=C[id].tx;
+ $('next').textContent=i<N-1?'Próxima carta ▶':'Ver resultado ▶';
+ $('stage').scrollIntoView({behavior:'smooth',block:'nearest'});
+ await waitNext();
+}
+say(A,'');say(B,'');
+$('stage').classList.remove('act');
+const all=pts==N;
+$('big').innerHTML='<svg viewBox="0 0 200 60"><rect width="200" height="60" fill="'+(all?'#f6d9a8':'#d9d2c6')+'"/><text x="100" y="38" text-anchor="middle" font-size="26">'+(all?'🎉🏆🎉':'📜')+'</text></svg>';
+const v=$('verdict');v.className=all?'ok':'bad';
+v.textContent=all?`Linha do tempo perfeita! ${N} de ${N}`:`Você acertou ${pts} de ${N}.`;
+$('txt').textContent=all?'Você contou a história inteira na ordem certa!':'Quase lá! Tente de novo ou embaralhe as cartas para outra rodada.';
+$('next').style.display='none';
+$('again').style.display=$('shuf').style.display='';
+};
+$('again').onclick=()=>{$('next').style.display='';reset()};
+$('shuf').onclick=()=>{$('next').style.display='';start()};
+start();
+</script>
+</body>
+</html>
