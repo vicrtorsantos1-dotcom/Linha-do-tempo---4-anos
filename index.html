@@ -174,7 +174,7 @@ const all=pts==N;
 $('big').innerHTML='<svg viewBox="0 0 200 60"><rect width="200" height="60" fill="'+(all?'#f6d9a8':'#d9d2c6')+'"/><text x="100" y="38" text-anchor="middle" font-size="26">'+(all?'🎉🏆🎉':'📜')+'</text></svg>';
 const v=$('verdict');v.className=all?'ok':'bad';
 v.textContent=all?`Linha do tempo perfeita! ${N} de ${N}`:`Você acertou ${pts} de ${N}.`;
-$('txt').textContent=all?'Você contou a história inteira na ordem certa! Não vejo a jora de adicionar mais cartas na nossa história!<br>Feliz 4 anos, Meu amor! EU TE AMO!':'Quase lá! Tente de novo ou embaralhe as cartas para outra rodada.':'Quase lá! Tente de novo ou embaralhe as cartas para outra rodada.';
+$('txt').innerHTML=all?'Você contou a história inteira na ordem certa! Não vejo a hora de adicionar mais cartas na nossa história!<br>Feliz 4 anos, Meu amor! EU TE AMO!':'Quase lá! Tente de novo ou embaralhe as cartas para outra rodada.';
 $('next').style.display='none';
 $('again').style.display=$('shuf').style.display='';
 };
